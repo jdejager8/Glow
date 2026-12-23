@@ -223,7 +223,7 @@ const short=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const clock=t=>{if(!/^\d\d:\d\d/.test(t||''))return'';let[h,m]=t.split(':');return(h%12||12)+':'+m+(h>=12?' PM':' AM')};
 const secs=s=>s<60?s+' sec':Math.floor(s/60)+':'+pad(s%60)+' min';
 
-const extra=()=>({theme:'matcha',rest:90,restEnd:0,live:null,work:{}});
+const extra=()=>({theme:'matcha',rest:90,restEnd:0,live:null,work:{},comp:{}});
 /* ---------- starting plan ---------- */
 function seed(){
   const ex={},plan=[];
@@ -287,7 +287,7 @@ const TI={
  lotus:'<path d="M12 4c3 3 4 6 4 8.500S14.500 18 12 19c-2.500-1-4-4-4-6.500S9 7 12 4z"/><path d="M8.300 9.500C7 8.500 6 8 4.800 7.800c-.3 4 1 8.700 7.200 11.200 6.200-2.500 7.500-7.200 7.200-11.200-1.200.2-2.200.7-3.500 1.700"/><path d="M4.900 12.500c-1.200 0-2 .2-3 .6 1.600 3.900 5 6.300 10.100 5.900 5.100.4 8.500-2 10.100-5.900-1-.4-1.800-.6-3-.6"/>',
  bed:'<path d="M3 7v13M3 17h18v3M21 17v-3a2.500 2.500 0 00-2.500-2.500H3"/><rect x="5" y="8.500" width="5" height="3" rx="1.200"/><path d="M13 5h3l-3 3.500h3M18 2h2.500L18 5h2.500"/>'};
 const tic=(k,i)=>{const n=S.titles[i].toLowerCase(),it=itemsFor(k);const g=/rest/.test(n)||!it.length?'bed':/leg|lower|glute/.test(n)?'legs':/upper|push|pull|full|strength|arm|chest|back/.test(n)?'bar':/core|abs/.test(n)?'core':/cardio|run|swim only|dance/.test(n)?'heart':/yoga|mobil|recover|class|stretch|barre|pilates/.test(n)?'lotus':it.every(x=>S.ex[x].type==='class')?'lotus':'bar';return SV(TI[g]).replace('stroke-width="2"','stroke-width="1.5"')};
-function stat(k){const[a,b]=count(k),any=itemsFor(k).some(i=>hasLog(k,i));if(S.live?.k===k)return['half','In progress'];if((S.work[k])||(b&&a===b))return['done','Completed'];if(any)return['half',a+' of '+b+' done'];return['',b?'Not started':'Rest up']}
+function stat(k){const[a,b]=count(k),any=itemsFor(k).some(i=>hasLog(k,i));if(S.live?.k===k)return['half','In progress'];if(S.comp[k]!==false&&(S.comp[k]||S.work[k]||any))return['done','Completed'];return['',b?'Not started':'Rest up']}
 function weekView(){
   const t=key(today()),m=add(today(),V.week*7-dow(today())),ks=DAYS.map((_,i)=>key(add(m,i))),st=ks.map(stat),dn=st.filter(x=>x[0]==='done').length,tot7=Math.max(dn,ks.filter(k=>itemsFor(k).length).length),pc=tot7?dn/tot7:0;
   return`<div class="art sky" aria-hidden="true"><svg viewBox="0 0 88 84" fill="none"><path d="M-4 74C14 60 30 46 46 22M22 58c12-3 22-4 34-10M34 42c-4-8-4-14-2-20" stroke="#a9856a" stroke-width="4.500" stroke-linecap="round"/><g fill="#a9bd6d"><ellipse cx="42" cy="32" rx="5" ry="2.500" transform="rotate(-50 42 32)"/><ellipse cx="33" cy="60" rx="5" ry="2.500" transform="rotate(20 33 60)"/></g></svg>${[['flower',1,14,24],['flower',27,1,25],['flower',48,36,24],['petal',86,42,12],['flower',112,14,24],['petal',202,34,13],['petal',236,58,12],['petal',5,80,9]].map(([n,x,y,w])=>`<img src="${ART[n]}" alt="" style="left:${x}px;top:${y}px;width:${w}px">`).join('')}</div>
@@ -307,12 +307,13 @@ function dayView(){
   if(lg)return`<div class="hd"><div class="row"><button class="ic" data-a="back" aria-label="Back to the week">‹</button><b style="flex:1">${esc(S.titles[dow(d)])}</b><button class="fin" data-a="${live?'finish':'doneedit'}">${live?'Finish':'Done'}</button></div><div class="hs"><button data-a="time" aria-label="Edit time at the gym">Duration <u>Edit</u>${live?'<b id="lt2">'+mmss(Math.max(0,Math.floor((Date.now()-S.live.at)/1000)))+'</b>':'<b>'+(S.work[k]?hm(S.work[k].min):'Add time')+'</b>'}</button><div>Volume<b id="hv">${num(v)} lb</b></div><div>Sets<b id="hn">${n}</b></div></div></div>
   ${it.map(i=>entry(k,i)).join('')||'<p class="mut" style="padding:28px 0;text-align:center">No exercises yet. Add one to get started.</p>'}
   <button class="btn" style="margin-top:22px" data-a="add">Add exercise</button>${live?'<button class="btn alt" data-a="discard">Cancel workout</button>':''}`;
-  const main=!fut&&!S.live&&k===t&&!S.work[k]&&!any?'<button class="btn" data-a="start">Start workout</button><button class="btn alt" data-a="edlog">Log without a timer</button>':'';
+  const main=!fut&&!S.live&&k===t&&!S.work[k]&&!any&&!S.comp[k]?'<button class="btn" data-a="start">Start workout</button><button class="btn alt" data-a="edlog">Log without a timer</button>':'';
   return`<div class="row"><button class="ic" data-a="back" aria-label="Back to the week">‹</button><span class="mut" style="flex:1;text-align:center">${k===t?'Today, ':''}${DAYS[dow(d)]}, ${short(d)}</span><button class="lnk" data-a="title">Rename</button></div>
   <h1 style="font-size:24px;line-height:1.25;margin-top:10px">${esc(S.titles[dow(d)])}</h1>
   ${any?`<div class="hs" style="margin-top:10px"><div>Duration<b>${S.work[k]?hm(S.work[k].min):'–'}</b></div><div>Volume<b>${num(v)} lb</b></div><div>Sets<b>${n}</b></div></div>`:''}
   ${main}${!fut&&!main?`<button class="btn ${any?'alt':''}" data-a="edlog">${any?'Edit workout':'Log this workout'}</button>`:''}
   ${!fut&&S.live?.k!==k?`<button class="tl" data-a="time"><span>Time at the gym</span><b>${S.work[k]?hm(S.work[k].min):'Add time'}</b></button>`:''}
+  ${!fut&&S.live?.k!==k?(f=>`<button class="btn ${f?'':'alt'}" data-a="comp" aria-pressed="${f}">${f?'Completed ✓ (tap to undo)':'Mark as completed'}</button>`)(stat(k)[0]==='done'):''}
   <div class="row" style="margin-top:20px"><h2 style="font-size:16px">Exercises</h2><button class="lnk" data-a="add">Add</button></div>
   ${it.map(i=>{const e=S.ex[i];return`<div class="pv"><span class="av">${ICON[e.type]}</span><span><h3>${esc(e.name)}</h3><span class="mut">${hasLog(k,i)?(e.type==='class'?'Taken ✓':good(k,i).length?good(k,i).length+(good(k,i).length===1?' set':' sets')+' · best '+esc(show(e.type,top(e.type,good(k,i)))):'Done ✓'):esc(goal(e))}</span></span><button class="ic" data-a="exm" data-i="${esc(i)}" aria-label="Options for ${esc(e.name)}">⋯</button></div>`}).join('')||'<p class="mut" style="padding:14px 0">Nothing planned. Enjoy the rest.</p>'}
   ${fut&&it.length?'<p class="mut" style="margin-top:12px">You can log this on the day.</p>':''}`;
@@ -345,12 +346,12 @@ function progView(){
   ${none.length?`<div class="card"><h3>Not logged yet</h3><p class="mut">${none.map(i=>esc(S.ex[i].name)).join(', ')}</p></div>`:''}`;
 }
 const tabsP=()=>`<div class="sg"><button data-a="pt" data-v="ex" class="${V.pt==='ex'?'on':''}" aria-pressed="${V.pt==='ex'}">Exercises</button><button data-a="pt" data-v="hist" class="${V.pt==='hist'?'on':''}" aria-pressed="${V.pt==='hist'}">History</button></div>`;
-const days=()=>Object.keys(S.logs).filter(k=>Object.keys(S.logs[k]).some(i=>S.ex[i]&&hasLog(k,i))).sort();
-function histView(){const D=days(),m=add(today(),-dow(today())),w=[...Array(8)].map((_,j)=>{const a=add(m,(j-7)*7),b=key(add(a,6));return[a,D.filter(k=>k>=key(a)&&k<=b).length]});
+const days=()=>[...new Set([...Object.keys(S.logs),...Object.keys(S.work),...Object.keys(S.comp)])].filter(k=>stat(k)[0]||itemsFor(k).some(i=>hasLog(k,i))).sort();
+function histView(){const D=days(),m=add(today(),-dow(today())),w=[...Array(8)].map((_,j)=>{const a=add(m,(j-7)*7),b=key(add(a,6));return[a,D.filter(k=>k>=key(a)&&k<=b&&stat(k)[0]).length]});
   return`<div class="row top"><h1>Progress</h1>${menu}</div>${tabsP()}<div class="card"><h3 style="font-size:16px">Workouts per week</h3><div class="wb">${w.map(([a,n])=>`<div><b>${n||''}</b><i style="height:${n/7*78}px"></i><span>${a.getMonth()+1}/${a.getDate()}</span></div>`).join('')}</div></div>
   ${D.reverse().slice(0,100).map(k=>{const[v,n]=tot(k),it=itemsFor(k).filter(i=>hasLog(k,i));return`<button class="card" style="display:block;width:100%;text-align:left" data-a="hday" data-k="${k}"><h3>${esc(S.titles[dow(parse(k))])}</h3><span class="mut">${DAYS[dow(parse(k))]}, ${short(parse(k))}, ${k.slice(0,4)}</span><span class="hs" style="margin:10px 0"><div>Duration<b>${S.work[k]?hm(S.work[k].min):'–'}</b></div><div>Volume<b>${num(v)} lb</b></div><div>Sets<b>${n}</b></div></span>${it.map(i=>`<span class="row" style="font-size:15px;padding:3px 0"><span>${good(k,i).length?good(k,i).length+' × ':''}${esc(S.ex[i].name)}</span><span class="mut" style="text-align:right">${good(k,i).length?esc(show(S.ex[i].type,top(S.ex[i].type,good(k,i)))):'✓'}</span></span>`).join('')}</button>`}).join('')||'<div class="card"><h3>No workouts yet</h3><p class="mut">Finished workouts will show up here.</p></div>'}`}
 function prs(from){let n=0;for(const i in S.ex){const t=S.ex[i].type;if(t==='class')continue;let p=null;for(const s of sessions(i)){if(p&&beats(val(t,s.b),p)){if(s.k>=from)n++;p=val(t,s.b)}else if(!p)p=val(t,s.b)}}return n}
-function stats(){const m=key(add(today(),-dow(today()))),t=key(today()),w=Object.keys(S.logs).filter(k=>k>=m&&k<=t&&Object.keys(S.logs[k]).some(i=>S.ex[i]&&hasLog(k,i))).length,mn=Object.keys(S.work).filter(k=>k>=m&&k<=t).reduce((a,k)=>a+(+S.work[k].min||0),0);return`<div class="st"><div><b>${w}</b>workouts this week</div><div><b>${mn}</b>minutes this week</div><div><b>${prs(t.slice(0,8)+'01')}</b>new PRs this month</div></div>`}
+function stats(){const m=key(add(today(),-dow(today()))),t=key(today()),w=DAYS.map((_,i)=>key(add(parse(m),i))).filter(k=>k<=t&&stat(k)[0]==='done').length,mn=Object.keys(S.work).filter(k=>k>=m&&k<=t).reduce((a,k)=>a+(+S.work[k].min||0),0);return`<div class="st"><div><b>${w}</b>workouts this week</div><div><b>${mn}</b>minutes this week</div><div><b>${prs(t.slice(0,8)+'01')}</b>new PRs this month</div></div>`}
 function chart(i){
   const t=S.ex[i].type,h=sessions(i).slice(-20),M=t==='weight'?V.metric:'w',v=h.map(s=>M==='e1'?Math.round(Math.max(...s.l.sets.map(x=>(+x.r?(+x.w||0)*(+x.r===1?1:1+x.r/30):0)))):M==='vol'?Math.round(s.l.sets.reduce((a,x)=>a+(+x.w||0)*(+x.r||0),0)):val(t,s.b)[0]);if(h.length<2)return'<p class="mut">Log this one more time to see your chart.</p>';
   let lo=Math.min(...v),hi=Math.max(...v);if(lo===hi){lo=Math.max(0,lo-1);hi+=1}const X=j=>24+j*(272/(h.length-1)),Y=a=>112-(a-lo)/(hi-lo)*78,u=a=>t==='time'?secs(a):t==='reps'?a+' reps':lb(a),mx=v.indexOf(Math.max(...v)),n=h.length-1;
@@ -423,7 +424,8 @@ document.addEventListener('click',async ev=>{
     case'doneedit':V.edit=null;go();if(!S.work[k]&&itemsFor(k).some(x=>hasLog(k,x)))timeSheet(true);break;
     case'time':timeSheet();break;
     case'tq':$('th').value=Math.floor(v/60)||'';$('tmn').value=v%60;break;
-    case'tsave':{const m=tval();if(!m){toast('Enter a time first');break}if(S.live?.k===k)S.live.at=Date.now()-m*60000;else S.work[k]={min:m};save();close();render();toast('Time saved');break}
+    case'tsave':{const m=tval();if(!m){toast('Enter a time first');break}if(S.live?.k===k)S.live.at=Date.now()-m*60000;else{S.work[k]={min:m};if(S.comp[k]===false)delete S.comp[k]}save();close();render();toast('Time saved');break}
+    case'comp':{const n=stat(k)[0]!=='done';S.comp[k]=n;save();render();toast(n?'Workout completed ♡':'Marked as not completed');break}
     case'tclear':delete S.work[k];save();close();render();break;
     case'resume':V.tab='plan';V.day=S.live.k;V.detail=null;setWeek();go();break;
     case'discard':sheet(`<h2 style="font-size:20px">Cancel this workout?</h2><p class="mut" style="margin-top:8px">You can keep the sets you’ve entered or clear them.</p><button class="btn" data-a="close">Keep going</button><button class="btn alt" data-a="drop">Stop, keep my sets</button><button class="btn alt" data-a="wipe">Stop and clear today’s sets</button>`);break;
@@ -432,7 +434,7 @@ document.addEventListener('click',async ev=>{
     case'back':V.day=null;go();break;
     case'pback':V.detail=null;go();break;
     case'filter':V.filter=v;render();break;
-    case'ck':{const l=mk(k,i),n=!isDone(k,i);l.done=n;if(n&&S.ex[i].type==='class'){const e=S.ex[i];l.cls=Object.assign({time:e.time,len:e.len,who:e.who,where:e.where},l.cls)}save();render();const[x,y]=count(k);if(n&&x===y)toast('All done. Proud of you ♡');break}
+    case'ck':{const l=mk(k,i),n=!isDone(k,i);l.done=n;if(n&&S.comp[k]===false)delete S.comp[k];if(n&&S.ex[i].type==='class'){const e=S.ex[i];l.cls=Object.assign({time:e.time,len:e.len,who:e.who,where:e.where},l.cls)}save();render();const[x,y]=count(k);if(n&&x===y)toast('All done. Proud of you ♡');break}
     case'more':{const n=rows(k,i);mk(k,i).n=Math.min(20,n+1);save();render();break}
     case'less':{const n=rows(k,i)-1,l=mk(k,i);l.n=n;l.sets=(l.sets||[]).slice(0,n);if(S.timer&&S.timer.k===k&&S.timer.i===i&&S.timer.r>=n)S.timer=null;save();close();render();break}
     case'same':{const p=lastBefore(i,k);if(p){const l=mk(k,i);l.sets=p.l.sets.map(s=>({...s}));delete l.done;save();render()}break}
@@ -452,7 +454,7 @@ document.addEventListener('click',async ev=>{
     case'rskip':S.restEnd=0;save();dock();break;
     case'start':S.live={k,at:Date.now()};try{ac??=new AudioContext();ac.resume()}catch(e){}save();go();break;
     case'finish':{const K=S.live.k,it=itemsFor(K).filter(x=>hasLog(K,x)),n=it.reduce((q,x)=>q+(S.ex[x].type==='class'?0:(L(K,x).sets||[]).filter(y=>okSet(S.ex[x].type,y)).length),0),P=it.filter(x=>{const t=S.ex[x].type;if(t==='class')return false;const y=top(t,L(K,x).sets),p=best(x,K);return y&&p&&beats(val(t,y),val(t,p.b))});sheet(`<h2 style="font-size:23px">Nice work ♡</h2><div class="st"><div><b>${it.length}</b>exercises</div><div><b>${num(tot(K)[0])}</b>lb volume</div><div><b>${P.length}</b>new PRs</div></div>${P.length?`<p style="margin-top:12px">New PRs: ${P.map(x=>esc(S.ex[x].name)).join(', ')}</p>`:''}<h3 style="font-size:16px;margin-top:18px">Time at the gym</h3><p class="mut">Timer: ${hm((Date.now()-S.live.at)/60000)}. Change it if that’s not right.</p>${tin(Math.max(1,Math.round((Date.now()-S.live.at)/60000)))}<button class="btn" data-a="fin">Save workout</button><button class="btn alt" data-a="close">Keep going</button><button class="btn alt" data-a="drop">Stop without saving the time</button>`);break}
-    case'fin':V.edit=null;{const m=tval();if(m)S.work[S.live.k]={min:m}}S.live=null;S.restEnd=0;save();close();go();toast('Workout saved ♡');break;
+    case'fin':V.edit=null;{const m=tval();if(m)S.work[S.live.k]={min:m};S.comp[S.live.k]=true}S.live=null;S.restEnd=0;save();close();go();toast('Workout saved ♡');break;
     case'drop':S.live=null;S.restEnd=0;save();close();render();break;
     case'theme':S.theme=v;paint();save();menuSheet();break;
     case'rest':S.rest=+v;save();menuSheet();break;
