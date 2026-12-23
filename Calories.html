@@ -380,7 +380,7 @@ function results(msg){list=[];const el=$('#res');if(!el)return;const w=q.toLower
 /* Packaged foods come from Open Food Facts, a free public database */
 const FL='code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity';
 function off(p){const u=p?.nutriments;if(!u)return null;const v=(b,s)=>{const x=parseFloat(u[b+s]);return isFinite(x)&&x>=0?x:null};
- let n=p.product_name_en||p.product_name||'';let b=Array.isArray(p.brands)?p.brands[0]:(p.brands||'').split(',')[0];n=String(n).trim();b=String(b||'').trim();if(!n&&!b)return null;if(b&&!n.toLowerCase().includes(b.toLowerCase()))n=n?`${n}, ${b}`:b;
+ let n=p.product_name_en||p.product_name||'';let b=Array.isArray(p.brands)?p.brands[0]:(p.brands||'').split(',')[0];n=String(n).trim();b=String(b||'').replace(/^[a-z]{2}:/i,'').trim();if(!n&&!b)return null;if(b&&!n.toLowerCase().includes(b.toLowerCase()))n=n?`${n}, ${b}`:b;
  const kc=s=>v('energy-kcal',s)??(v('energy-kj',s)!=null?v('energy-kj',s)/4.184:null),g=num(p.serving_quantity),k1=kc('_100g'),ks=kc('_serving');
  if(k1!=null){const z=g>0?g/100:1,o=m=>(v(m,'_100g')||0)*z;return{n,s:g>0?String(p.serving_size||`${r1(g)} g`):'100 g',g:g>0?g:100,k:k1*z,p:o('proteins'),c:o('carbohydrates'),f:o('fat')}}
  if(ks!=null)return{n,s:String(p.serving_size||'1 serving'),g:g,k:ks,p:v('proteins','_serving')||0,c:v('carbohydrates','_serving')||0,f:v('fat','_serving')||0};return null}
@@ -397,7 +397,7 @@ async function netSearch(){const s=q.trim(),j=++job;if(!s)return;net=[];results(
  if(j!==job)return;net=hits||[];results(hits===null?boxed()?BOX:'The brand search isn’t answering right now. Check your signal, or use Add my own with the label.':net.length?'':'No brands matched. Try fewer words, or use Add my own with the label.')}
 function stop(){const s=scan;scan=null;if(s)try{s.stop().then(()=>s.clear()).catch(()=>{})}catch(e){}}
 function scanSheet(msg){stop();open(head('Scan barcode','backadd')+`<div id="cam"></div><p class="mut" id="cm" role="status" style="margin-top:10px">${msg||'Point the camera at the barcode.'}</p><label>Or type the number under the barcode<input id="code" inputmode="numeric" autocomplete="off"></label><button class="btn" data-a="code">Look it up</button>`);
- const no=()=>{const c=$('#cam');if(c){c.style.display='none';$('#cm').textContent=(msg?msg+' ':'')+'The camera can’t open here. It works once you open the app from its GitHub link.'}};
+ const no=()=>{const c=$('#cam');if(c){c.style.display='none';$('#cm').textContent=(msg?msg+' ':'')+(boxed()?'The camera can’t open here. It works once you open the app from its GitHub link.':'The camera didn’t open. Allow the camera for this site and try again, or type the number.')}};
  try{const F=Html5QrcodeSupportedFormats,s=new Html5Qrcode('cam',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],useBarCodeDetectorIfSupported:true,verbose:false});scan=s;
   s.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.max(50,Math.floor(w*.86)),height:Math.max(50,Math.floor(Math.min(h*.5,170)))})},t=>{if(scan===s){stop();lookup(t)}},()=>{}).then(()=>{if(scan!==s)s.stop().catch(()=>{})}).catch(()=>{if(scan===s){scan=null;no()}})}catch(e){scan=null;no()}}
 async function lookup(c){c=String(c).replace(/\D/g,'');if(c.length<8)return toast('That number looks too short');stop();const j=++job;open(head('Scan barcode','backadd')+`<p class="note" role="status">Looking up ${c}…</p>`);
